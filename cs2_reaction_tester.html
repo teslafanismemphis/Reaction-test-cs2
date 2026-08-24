@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS2 Reaction Time Tester</title>
+    <style>
+        :root {
+            --bg-dark: #0f1217;
+            --card-bg: #181d25;
+            --card-border: #2a3240;
+            --accent-orange: #f26822;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            margin-top: 10px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        header h1 span {
+            color: var(--accent-orange);
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 5px;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Test Box States */
+        .test-box {
+            width: 100%;
+            height: 380px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .test-box:active {
+            transform: scale(0.995);
+        }
+
+        /* Waiting state (Red) */
+        .test-box.state-waiting {
+            background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+        }
+
+        /* Active / Go state (Green) */
+        .test-box.state-go {
+            background: linear-gradient(135deg, #15803d, #22c55e);
+        }
+
+        /* Result state (Dark Card) */
+        .test-box.state-result {
+            background: var(--card-bg);
+            border-color: var(--card-border);
+        }
+
+        /* Early Click / Failed */
+        .test-box.state-early {
+            background: linear-gradient(135deg, #991b1b, #dc2626);
+        }
+
+        .test-box .icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+
+        .test-box h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .test-box p {
+            font-size: 1.1rem;
+            opacity: 0.85;
+        }
+
+        .test-box .hint {
+            font-size: 0.85rem;
+            margin-top: 15px;
+            opacity: 0.6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-score {
+            font-size: 4rem !important;
+            font-weight: 900;
+            color: var(--accent-orange);
+            margin: 10px 0;
+            text-shadow: 0 0 20px rgba(242, 104, 34, 0.3);
+        }
+
+        .result-rank {
+            display: inline-block;
+            background: rgba(242, 104, 34, 0.15);
+            color: var(--accent-orange);
+            border: 1px solid var(--accent-orange);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .card h3 {
+            font-size: 1.1rem;
+            color: var(--text-main);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .stat-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-item .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-item .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+            margin-top: 4px;
+        }
+
+        .history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .history-item .num {
+            color: var(--text-muted);
+        }
+
+        .history-item .val {
+            font-weight: 700;
+            color: var(--accent-orange);
+        }
+
+        /* Benchmark Table */
+        .benchmark-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .benchmark-table th, .benchmark-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .benchmark-table th {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .benchmark-table tr.active-tier {
+            background: rgba(242, 104, 34, 0.15);
+        }
+
+        .benchmark-table tr.active-tier td {
+            color: var(--accent-orange);
+            font-weight: 700;
+        }
+
+        .badge-pro { color: #f59e0b; font-weight: 700; }
+        .badge-awp { color: #ef4444; font-weight: 700; }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            color: #fff;
+            border-color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>CS2 <span>Reflex</span> Tester</h1>
+        <p>Direct Red-to-Green Reaction Speed Benchmarking</p>
+    </header>
+
+    <div class="main-container">
+        <!-- Interactive Area -->
+        <div id="testBox" class="test-box state-result">
+            <div id="boxContent">
+                <div class="icon">⚡</div>
+                <h2>Click or Press Spacebar to Start</h2>
+                <p>When the screen turns green, click as fast as you can.</p>
+                <div class="hint">Spacebar & Left Click Supported</div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="dashboard-grid">
+            <!-- User Stats & Recent History -->
+            <div class="card">
+                <h3>
+                    <span>Your Performance</span>
+                    <button id="resetStatsBtn" class="reset-btn">Reset Data</button>
+                </h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="label">Best Score</div>
+                        <div id="bestScoreDisplay" class="value">-- ms</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Average</div>
+                        <div id="avgScoreDisplay" class="value">-- ms</div>
+                    </div>
+                </div>
+
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; text-transform: uppercase;">Recent Attempts</div>
+                <ul id="historyList" class="history-list">
+                    <li class="history-item" style="justify-content: center; color: var(--text-muted);">No attempts yet</li>
+                </ul>
+            </div>
+
+            <!-- CS2 Player Benchmarks -->
+            <div class="card">
+                <h3>CS2 Player Ranks Benchmark</h3>
+                <table class="benchmark-table">
+                    <thead>
+                        <tr>
+                            <th>Reaction Time</th>
+                            <th>CS2 Tier / Rank</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr id="tier-awp">
+                            <td>&lt; 150 ms</td>
+                            <td><span class="badge-awp">AWP God</span> (s1mple / m0NESY)</td>
+                        </tr>
+                        <tr id="tier-pro">
+                            <td>150 - 180 ms</td>
+                            <td><span class="badge-pro">Pro CS2 Player</span> / Faceit 10</td>
+                        </tr>
+                        <tr id="tier-high">
+                            <td>181 - 210 ms</td>
+                            <td>High Elo / Faceit Level 7-9</td>
+                        </tr>
+                        <tr id="tier-avg">
+                            <td>211 - 250 ms</td>
+                            <td>Gold Nova / Casual Gamer</td>
+                        </tr>
+                        <tr id="tier-silver">
+                            <td>&gt; 250 ms</td>
+                            <td>Silver Rank / Average Non-Gamer</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State Variables
+        // States: 'idle', 'waiting', 'go', 'result', 'early'
+        let currentState = 'idle';
+        let timerTimeout = null;
+        let startTime = 0;
+        let history = [];
+        let bestScore = null;
+
+        const testBox = document.getElementById('testBox');
+        const boxContent = document.getElementById('boxContent');
+        const bestScoreDisplay = document.getElementById('bestScoreDisplay');
+        const avgScoreDisplay = document.getElementById('avgScoreDisplay');
+        const historyList = document.getElementById('historyList');
+        const resetStatsBtn = document.getElementById('resetStatsBtn');
+
+        // CS2 Rank Assigner
+        function getCS2Rank(ms) {
+            if (ms < 150) return { title: 'AWP God (s1mple level)', tierId: 'tier-awp' };
+            if (ms <= 180) return { title: 'Pro CS2 Player', tierId: 'tier-pro' };
+            if (ms <= 210) return { title: 'Faceit Level 10', tierId: 'tier-high' };
+            if (ms <= 250) return { title: 'Gold Nova / Casual', tierId: 'tier-avg' };
+            return { title: 'Silver Rank', tierId: 'tier-silver' };
+        }
+
+        // Highlight Tier in Table
+        function highlightTier(tierId) {
+            document.querySelectorAll('.benchmark-table tr').forEach(tr => tr.classList.remove('active-tier'));
+            if (tierId) {
+                const el = document.getElementById(tierId);
+                if (el) el.classList.add('active-tier');
+            }
+        }
+
+        // Update UI Box Content
+        function renderState() {
+            testBox.className = 'test-box state-' + currentState;
+
+            if (currentState === 'idle') {
+                boxContent.innerHTML = `
+                    <div class="icon">⚡</div>
+                    <h2>Click or Press Spacebar to Start</h2>
+                    <p>When the screen turns green, click as fast as you can.</p>
+                    <div class="hint">Spacebar & Left Click Supported</div>
+                `;
+                highlightTier(null);
+            } else if (currentState === 'waiting') {
+                boxContent.innerHTML = `
+                    <div class="icon">🛑</div>
+                    <h2>Wait for Green...</h2>
+                    <p>Do not click yet!</p>
+                `;
+                highlightTier(null);
+            } else if (currentState === 'go') {
+                boxContent.innerHTML = `
+                    <div class="icon">🎯</div>
+                    <h2 style="font-size: 3rem;">CLICK / PRESS SPACE NOW!</h2>
+                `;
+            } else if (currentState === 'early') {
+                boxContent.innerHTML = `
+                    <div class="icon">⚠️</div>
+                    <h2>Too Early!</h2>
+                    <p>You reacted before the color changed.</p>
+                    <div class="hint">Click or press spacebar to try again</div>
+                `;
+                highlightTier(null);
+            }
+        }
+
+        // Action Handler (Triggered by Click or Spacebar)
+        function handleAction() {
+            if (currentState === 'idle' || currentState === 'result' || currentState === 'early') {
+                startTest();
+            } else if (currentState === 'waiting') {
+                triggerEarlyClick();
+            } else if (currentState === 'go') {
+                completeTest();
+            }
+        }
+
+        function startTest() {
+            currentState = 'waiting';
+            renderState();
+
+            // Random delay between 2.0s and 4.5s
+            const randomDelay = Math.floor(Math.random() * 2500) + 2000;
+
+            timerTimeout = setTimeout(() => {
+                currentState = 'go';
+                renderState();
+                startTime = performance.now();
+            }, randomDelay);
+        }
+
+        function triggerEarlyClick() {
+            clearTimeout(timerTimeout);
+            currentState = 'early';
+            renderState();
+        }
+
+        function completeTest() {
+            const endTime = performance.now();
+            const reactionTime = Math.round(endTime - startTime);
+
+            // Update stats
+            history.unshift(reactionTime);
+            if (history.length > 10) history.pop();
+
+            if (bestScore === null || reactionTime < bestScore) {
+                bestScore = reactionTime;
+            }
+
+            const rankInfo = getCS2Rank(reactionTime);
+
+            currentState = 'result';
+            testBox.className = 'test-box state-result';
+            boxContent.innerHTML = `
+                <div class="result-score">${reactionTime} ms</div>
+                <div class="result-rank">${rankInfo.title}</div>
+                <p>Click or press Spacebar to try again</p>
+            `;
+
+            highlightTier(rankInfo.tierId);
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            // Update Best Score
+            bestScoreDisplay.textContent = bestScore ? `${bestScore} ms` : '-- ms';
+
+            // Update Average
+            if (history.length > 0) {
+                const avg = Math.round(history.reduce((a, b) => a + b, 0) / history.length);
+                avgScoreDisplay.textContent = `${avg} ms`;
+            } else {
+                avgScoreDisplay.textContent = '-- ms';
+            }
+
+            // Update History List
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="history-item" style="justify-content: center; color: var(--text-muted);">No attempts yet</li>';
+            } else {
+                historyList.innerHTML = history.map((score, idx) => `
+                    <li class="history-item">
+                        <span class="num">Attempt #${history.length - idx}</span>
+                        <span class="val">${score} ms</span>
+                    </li>
+                `).join('');
+            }
+        }
+
+        // Event Listeners
+        testBox.addEventListener('mousedown', (e) => {
+            // Left click only
+            if (e.button === 0) {
+                handleAction();
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); // Prevent page scroll
+                handleAction();
+            }
+        });
+
+        resetStatsBtn.addEventListener('click', () => {
+            history = [];
+            bestScore = null;
+            currentState = 'idle';
+            renderState();
+            updateDashboard();
+        });
+
+        // Initialize state
+        renderState();
+    </script>
+</body>
+</html>
